@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi DFA - Lampu Indikator Charger HP</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0284c7 100%);
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --card-border: rgba(255, 255, 255, 0.2);
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --accent-blue: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            max-width: 800px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #ffffff, #7dd3fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 1.5rem;
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        @media (max-width: 850px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1.2rem;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 0.5rem;
+            color: #7dd3fc;
+        }
+
+        /* Smartphone Mockup */
+        .phone-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 1.5rem 0;
+        }
+
+        .phone {
+            width: 190px;
+            height: 360px;
+            background: #090d16;
+            border: 4px solid #475569;
+            border-radius: 30px;
+            padding: 14px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        }
+
+        .notch {
+            width: 80px;
+            height: 16px;
+            background: #090d16;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            position: absolute;
+            top: 0;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* LED Indicator */
+        .led-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #334155;
+            transition: all 0.3s ease;
+        }
+
+        .led-off { background-color: #334155; box-shadow: none; }
+        .led-red { background-color: #ef4444; box-shadow: 0 0 15px #ef4444, 0 0 30px #ef4444; }
+        .led-yellow { background-color: #eab308; box-shadow: 0 0 15px #eab308, 0 0 30px #eab308; }
+        .led-green { background-color: #22c55e; box-shadow: 0 0 15px #22c55e, 0 0 30px #22c55e; }
+
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .battery-icon {
+            width: 60px;
+            height: 100px;
+            border: 3px solid #94a3b8;
+            border-radius: 8px;
+            padding: 4px;
+            position: relative;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .battery-icon::before {
+            content: '';
+            width: 24px;
+            height: 6px;
+            background: #94a3b8;
+            position: absolute;
+            top: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-top-left-radius: 3px;
+            border-top-right-radius: 3px;
+        }
+
+        .battery-level {
+            width: 100%;
+            height: 0%;
+            background: #334155;
+            border-radius: 4px;
+            transition: height 0.5s ease, background-color 0.3s ease;
+        }
+
+        .status-badge {
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            margin-bottom: 0.4rem;
+        }
+
+        .cable {
+            width: 10px;
+            height: 35px;
+            background: #64748b;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: all 0.3s ease;
+        }
+
+        .cable.connected {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        button {
+            background: rgba(56, 189, 248, 0.2);
+            border: 1px solid #38bdf8;
+            color: white;
+            padding: 0.7rem 0.8rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+        }
+
+        button span.symbol {
+            font-size: 0.75rem;
+            color: #7dd3fc;
+            font-family: monospace;
+        }
+
+        button:hover {
+            background: #0284c7;
+            transform: translateY(-2px);
+        }
+
+        button.reset-btn {
+            grid-column: span 2;
+            background: rgba(244, 63, 94, 0.2);
+            border-color: #fb7185;
+            margin-top: 0.3rem;
+        }
+
+        button.reset-btn:hover {
+            background: #e11d48;
+        }
+
+        /* DFA Diagram SVG */
+        .diagram-box {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+        }
+
+        svg {
+            width: 100%;
+            min-width: 520px;
+            height: 220px;
+        }
+
+        .state-circle {
+            fill: #1e293b;
+            stroke: #64748b;
+            stroke-width: 2.5;
+            transition: all 0.3s ease;
+        }
+
+        .state-circle.active {
+            fill: #0284c7;
+            stroke: #ffffff;
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 8px #38bdf8);
+        }
+
+        .state-text {
+            fill: #f8fafc;
+            font-size: 13px;
+            font-weight: bold;
+            text-anchor: middle;
+            dominant-baseline: middle;
+        }
+
+        .state-sub {
+            fill: #94a3b8;
+            font-size: 11px;
+            text-anchor: middle;
+        }
+
+        .edge {
+            stroke: #64748b;
+            stroke-width: 1.8;
+            fill: none;
+        }
+
+        .edge-label {
+            fill: #7dd3fc;
+            font-size: 11px;
+            font-family: monospace;
+        }
+
+        /* Formal Definition & Table */
+        .formal-def {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 0.9rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            font-family: monospace;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        th, td {
+            border: 1px solid var(--card-border);
+            padding: 0.55rem;
+        }
+
+        th {
+            background: rgba(2, 132, 199, 0.3);
+            color: #e0f2fe;
+        }
+
+        tr.active-row {
+            background: rgba(56, 189, 248, 0.25);
+            font-weight: bold;
+        }
+
+        .log-box {
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 0.75rem;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Simulasi DFA: Lampu Indikator Charger HP</h1>
+        <p>Implementasi Teori Bahasa dan Otomata (Deterministic Finite Automaton) pada Sistem Pengisian Daya Smartphone</p>
+    </header>
+
+    <div class="container">
+        <!-- Kolom Kiri: Simulasi Perangkat -->
+        <div class="card">
+            <h2>1. Simulasi Perangkat</h2>
+            <div class="phone-wrapper">
+                <div class="phone">
+                    <div class="notch">
+                        <div id="led" class="led-indicator led-off" title="LED Indikator"></div>
+                    </div>
+                    <div class="phone-screen">
+                        <div class="battery-icon">
+                            <div id="battery-bar" class="battery-level"></div>
+                        </div>
+                        <div id="state-display" class="status-badge">State: q0 (Mati)</div>
+                        <p id="status-desc" style="font-size: 0.8rem; color: #94a3b8;">Charger tidak terhubung</p>
+                    </div>
+                </div>
+                <div id="cable" class="cable"></div>
+            </div>
+
+            <div class="controls">
+                <button onclick="sendInput('c')">
+                    Colok Charger
+                    <span class="symbol">Input: c</span>
+                </button>
+                <button onclick="sendInput('m')">
+                    Baterai &ge; 20%
+                    <span class="symbol">Input: m</span>
+                </button>
+                <button onclick="sendInput('f')">
+                    Baterai 100%
+                    <span class="symbol">Input: f</span>
+                </button>
+                <button onclick="sendInput('u')">
+                    Cabut Charger
+                    <span class="symbol">Input: u</span>
+                </button>
+                <button class="reset-btn" onclick="resetDFA()">
+                    Reset Simulasi (Ke State Awal q0)
+                </button>
+            </div>
+
+            <div class="log-box" id="log-message">
+                <strong>Log Transisi:</strong> Sistem berada pada state awal <b>q0</b>.
+            </div>
+        </div>
+
+        <!-- Kolom Kanan: Diagram & Tabel DFA -->
+        <div class="card">
+            <h2>2. Diagram State &amp; Tabel Transisi DFA</h2>
+            
+            <div class="diagram-box">
+                <svg viewBox="0 0 600 220">
+                    <defs>
+                        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+                        </marker>
+                    </defs>
+
+                    <!-- Start Arrow -->
+                    <line x1="15" y1="110" x2="48" y2="110" class="edge" marker-end="url(#arrow)" />
+                    <text x="28" y="100" class="edge-label">Start</text>
+
+                    <!-- Transitions -->
+                    <!-- q0 to q1 (c) -->
+                    <line x1="102" y1="110" x2="188" y2="110" class="edge" marker-end="url(#arrow)" />
+                    <text x="145" y="100" class="edge-label">c</text>
+
+                    <!-- q1 to q2 (m) -->
+                    <line x1="242" y1="110" x2="328" y2="110" class="edge" marker-end="url(#arrow)" />
+                    <text x="285" y="100" class="edge-label">m</text>
+
+                    <!-- q2 to q3 (f) -->
+                    <line x1="382" y1="110" x2="468" y2="110" class="edge" marker-end="url(#arrow)" />
+                    <text x="425" y="100" class="edge-label">f</text>
+
+                    <!-- Return to q0 (u) -->
+                    <path d="M 215 135 Q 145 190 85 135" class="edge" marker-end="url(#arrow)" />
+                    <text x="145" y="175" class="edge-label">u</text>
+
+                    <path d="M 355 135 Q 215 215 80 137" class="edge" marker-end="url(#arrow)" />
+                    <text x="225" y="192" class="edge-label">u</text>
+
+                    <path d="M 495 135 Q 285 240 75 138" class="edge" marker-end="url(#arrow)" />
+                    <text x="310" y="210" class="edge-label">u</text>
+
+                    <!-- Self Loops -->
+                    <path d="M 65 85 C 50 45, 100 45, 85 85" class="edge" marker-end="url(#arrow)" />
+                    <text x="75" y="45" class="edge-label" text-anchor="middle">m, f, u</text>
+
+                    <path d="M 205 85 C 190 45, 240 45, 225 85" class="edge" marker-end="url(#arrow)" />
+                    <text x="215" y="45" class="edge-label" text-anchor="middle">c, f</text>
+
+                    <path d="M 345 85 C 330 45, 380 45, 365 85" class="edge" marker-end="url(#arrow)" />
+                    <text x="355" y="45" class="edge-label" text-anchor="middle">c, m</text>
+
+                    <path d="M 485 85 C 470 45, 520 45, 505 85" class="edge" marker-end="url(#arrow)" />
+                    <text x="495" y="45" class="edge-label" text-anchor="middle">c, m, f</text>
+
+                    <!-- State Nodes -->
+                    <!-- q0 -->
+                    <circle id="node-q0" cx="75" cy="110" r="26" class="state-circle active" />
+                    <text x="75" y="110" class="state-text">q0</text>
+                    <text x="75" y="150" class="state-sub">Mati</text>
+
+                    <!-- q1 -->
+                    <circle id="node-q1" cx="215" cy="110" r="26" class="state-circle" />
+                    <text x="215" y="110" class="state-text">q1</text>
+                    <text x="215" y="150" class="state-sub">Merah</text>
+
+                    <!-- q2 -->
+                    <circle id="node-q2" cx="355" cy="110" r="26" class="state-circle" />
+                    <text x="355" y="110" class="state-text">q2</text>
+                    <text x="355" y="150" class="state-sub">Kuning</text>
+
+                    <!-- q3 (Final State - Double Circle) -->
+                    <circle id="node-q3" cx="495" cy="110" r="26" class="state-circle" />
+                    <circle cx="495" cy="110" r="21" fill="none" stroke="#ffffff" stroke-width="1.5" />
+                    <text x="495" y="110" class="state-text">q3</text>
+                    <text x="495" y="150" class="state-sub">Hijau (Penuh)</text>
+                </svg>
+            </div>
+
+            <div class="formal-def">
+                <strong>Definisi Formal DFA: M = (Q, &Sigma;, &delta;, q0, F)</strong><br>
+                &bull; <strong>Q</strong> = {q0 (LED Mati), q1 (LED Merah), q2 (LED Kuning), q3 (LED Hijau)}<br>
+                &bull; <strong>&Sigma;</strong> = {c (Colok), m (Menengah &ge;20%), f (Full 100%), u (Cabut)}<br>
+                &bull; <strong>q0</strong> = State Awal (Tidak mengecas)<br>
+                &bull; <strong>F</strong> = {q3} (State Akhir / Baterai Penuh)
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>State (&delta;)</th>
+                        <th>Output LED</th>
+                        <th>Input: c</th>
+                        <th>Input: m</th>
+                        <th>Input: f</th>
+                        <th>Input: u</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr id="row-q0" class="active-row">
+                        <td>&rarr; q0</td>
+                        <td>Mati</td>
+                        <td>q1</td>
+                        <td>q0</td>
+                        <td>q0</td>
+                        <td>q0</td>
+                    </tr>
+                    <tr id="row-q1">
+                        <td>q1</td>
+                        <td>Merah (&lt;20%)</td>
+                        <td>q1</td>
+                        <td>q2</td>
+                        <td>q1</td>
+                        <td>q0</td>
+                    </tr>
+                    <tr id="row-q2">
+                        <td>q2</td>
+                        <td>Kuning (20-99%)</td>
+                        <td>q2</td>
+                        <td>q2</td>
+                        <td>q3</td>
+                        <td>q0</td>
+                    </tr>
+                    <tr id="row-q3">
+                        <td>* q3</td>
+                        <td>Hijau (100%)</td>
+                        <td>q3</td>
+                        <td>q3</td>
+                        <td>q3</td>
+                        <td>q0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Definisi Tabel Transisi DFA
+        const transitionTable = {
+            q0: { c: 'q1', m: 'q0', f: 'q0', u: 'q0' },
+            q1: { c: 'q1', m: 'q2', f: 'q1', u: 'q0' },
+            q2: { c: 'q2', m: 'q2', f: 'q3', u: 'q0' },
+            q3: { c: 'q3', m: 'q3', f: 'q3', u: 'q0' }
+        };
+
+        const stateDetails = {
+            q0: {
+                label: 'State: q0 (Mati)',
+                desc: 'Charger tidak terhubung',
+                ledClass: 'led-off',
+                batteryHeight: '10%',
+                batteryColor: '#64748b',
+                cableConnected: false
+            },
+            q1: {
+                label: 'State: q1 (LED Merah)',
+                desc: 'Mengisi daya: Baterai Lemah (< 20%)',
+                ledClass: 'led-red',
+                batteryHeight: '18%',
+                batteryColor: '#ef4444',
+                cableConnected: true
+            },
+            q2: {
+                label: 'State: q2 (LED Kuning)',
+                desc: 'Mengisi daya: Baterai Menengah (20% - 99%)',
+                ledClass: 'led-yellow',
+                batteryHeight: '65%',
+                batteryColor: '#eab308',
+                cableConnected: true
+            },
+            q3: {
+                label: 'State: q3 (LED Hijau)',
+                desc: 'Pengisian Selesai: Baterai Penuh (100%)',
+                ledClass: 'led-green',
+                batteryHeight: '100%',
+                batteryColor: '#22c55e',
+                cableConnected: true
+            }
+        };
+
+        let currentState = 'q0';
+
+        function sendInput(symbol) {
+            const prevState = currentState;
+            const nextState = transitionTable[currentState][symbol];
+            currentState = nextState;
+
+            updateUI(prevState, symbol, nextState);
+        }
+
+        function resetDFA() {
+            currentState = 'q0';
+            updateUI(null, null, 'q0');
+            document.getElementById('log-message').innerHTML = 
+                `<strong>Log Transisi:</strong> Simulasi di-reset ke state awal <b>q0</b>.`;
+        }
+
+        function updateUI(prevState, symbol, state) {
+            const info = stateDetails[state];
+
+            // Update LED & Phone UI
+            const ledEl = document.getElementById('led');
+            ledEl.className = 'led-indicator ' + info.ledClass;
+
+            const batBar = document.getElementById('battery-bar');
+            batBar.style.height = info.batteryHeight;
+            batBar.style.backgroundColor = info.batteryColor;
+
+            document.getElementById('state-display').textContent = info.label;
+            document.getElementById('status-desc').textContent = info.desc;
+
+            const cableEl = document.getElementById('cable');
+            if (info.cableConnected) {
+                cableEl.classList.add('connected');
+            } else {
+                cableEl.classList.remove('connected');
+            }
+
+            // Update Highlight Diagram SVG
+            ['q0', 'q1', 'q2', 'q3'].forEach(s => {
+                document.getElementById('node-' + s).classList.remove('active');
+                document.getElementById('row-' + s).classList.remove('active-row');
+            });
+            document.getElementById('node-' + state).classList.add('active');
+            document.getElementById('row-' + state).classList.add('active-row');
+
+            // Update Log
+            if (prevState && symbol) {
+                const statusNote = prevState === state 
+                    ? '(Self-loop / Input diabaikan pada state ini)' 
+                    : `(Berpindah ke ${state})`;
+                document.getElementById('log-message').innerHTML = 
+                    `<strong>Log Transisi:</strong> &delta;(${prevState}, '${symbol}') &rarr; <b>${state}</b> ${statusNote}`;
+            }
+        }
+    </script>
+</body>
+</html>
